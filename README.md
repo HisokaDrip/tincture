@@ -14,22 +14,22 @@ tincture is an offline color palette workbench. Give it a seed color and it gene
 
 Requires Python 3.11 or later. From this directory:
 
-\`\`\`bash
+```bash
 python -m tincture serve --open
-\`\`\`
+```
 
-Open http://127.0.0.1:8765 if you didn't pass \`--open\`. Use \`--port 0\` to pick a free port. The server only listens on localhost.
+Open http://127.0.0.1:8765 if you didn't pass `--open`. Use `--port 0` to pick a free port. The server only listens on localhost.
 
-To install the \`tincture\` command instead:
+To install the `tincture` command instead:
 
-\`\`\`bash
+```bash
 python -m pip install .
 tincture serve
-\`\`\`
+```
 
 ### Web workbench
 
-- Enter a seed as hex, \`rgb()\`, \`hsl()\`, or \`oklch()\`. The palette runs from 50 to 950, plus black and white. By default, the tone closest to the seed keeps the exact seed color.
+- Enter a seed as hex, `rgb()`, `hsl()`, or `oklch()`. The palette runs from 50 to 950, plus black and white. By default, the tone closest to the seed keeps the exact seed color.
 - Adjust chroma and hue variation, or add three tinted neutrals.
 - Click a swatch to select its foreground, or select a cell in the contrast matrix. You can also type any pair into the inspector.
 - Apply a lighter or darker suggestion to the palette. Changing the generation settings discards manual edits; changing the viewing mode or palette name keeps them.
@@ -38,9 +38,9 @@ tincture serve
 
 ### CLI
 
-Quote colors in the shell because \`#\` starts a comment.
+Quote colors in the shell because `#` starts a comment.
 
-\`\`\`bash
+```bash
 tincture check '#777' '#fff'
 
 tincture palette '#386b8e' --name accent --format css -o colors.css
@@ -51,31 +51,31 @@ tincture palette '#39785b' --format tailwind4 --hue-shift 12
 tincture matrix '#386b8e'
 tincture matrix '#111' '#777' '#fff' --apca
 tincture simulate '#ff0000' '#00ff00' '#0000ff' --severity 0.6
-\`\`\`
+```
 
-For CI, \`check --require aa\` exits with status 1 when the pair fails. Other levels are \`aa-large\` (3:1) and \`aaa\` (7:1). Invalid input exits with status 2.
+For CI, `check --require aa` exits with status 1 when the pair fails. Other levels are `aa-large` (3:1) and `aaa` (7:1). Invalid input exits with status 2.
 
-\`\`\`bash
+```bash
 tincture check '#767676' white --require aa --json
-\`\`\`
+```
 
 Only opaque colors are supported. Composite transparent colors onto their background before checking them.
 
 ### Tests
 
-\`\`\`bash
+```bash
 python -m pip install pytest
 python -m pytest
-\`\`\`
+```
 
 ## Problems faced
 
-- **Adjustments reported the wrong lightness change.** The auto-fix search found the edge of a range that rounds to the same 8-bit color. Going from \`#777777\` to \`#767676\`, it reported a lightness change of −0.0017, although the actual colors differ by about −0.0034. The reported change and the choice between lighter and darker fixes now use the final quantized colors.
-- **Half-value RGB percentages rounded down.** \`rgb(100% 0% 50%)\` became \`#ff007f\`. Multiplying by a precomputed scale produced 127.49999999999999 instead of 127.5. Dividing the percentage by 100 before scaling to the channel range fixed it.
-- **Displaying contrast near a threshold.** Simply truncating ratios to two decimals made \`#777\` on white read as 4.47, while the usual value is 4.48. The display now rounds normally, except when rounding would make a failing ratio appear to meet a WCAG threshold.
+- **Adjustments reported the wrong lightness change.** The auto-fix search found the edge of a range that rounds to the same 8-bit color. Going from `#777777` to `#767676`, it reported a lightness change of −0.0017, although the actual colors differ by about −0.0034. The reported change and the choice between lighter and darker fixes now use the final quantized colors.
+- **Half-value RGB percentages rounded down.** `rgb(100% 0% 50%)` became `#ff007f`. Multiplying by a precomputed scale produced 127.49999999999999 instead of 127.5. Dividing the percentage by 100 before scaling to the channel range fixed it.
+- **Displaying contrast near a threshold.** Simply truncating ratios to two decimals made `#777` on white read as 4.47, while the usual value is 4.48. The display now rounds normally, except when rounding would make a failing ratio appear to meet a WCAG threshold.
 - **Tailwind export indentation.** The generated JSON started in the right place, but its continuation lines were indented two spaces too far. The continuation indentation now matches the surrounding configuration.
 - **Blank first page load.** The HTML contained an escaped closing script tag, which swallowed the rest of the page. It was only caught by opening the app in a browser; the server itself returned the file successfully.
-- **Ambiguous test input.** A CLI test used \`bad\` as invalid input, but the parser also accepts three-digit hex without a leading \`#\`, so it interpreted it as \`#bbaadd\`. The test now uses \`not-a-color\`.
+- **Ambiguous test input.** A CLI test used `bad` as invalid input, but the parser also accepts three-digit hex without a leading `#`, so it interpreted it as `#bbaadd`. The test now uses `not-a-color`.
 
 ## Implementation notes
 
