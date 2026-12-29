@@ -7,7 +7,7 @@ name = "tincture"
 version = "0.1.0"
 description = "Offline OKLCH palette generator and accessible color contrast workbench"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Mazin Akkalath" }]
 dependencies = []
