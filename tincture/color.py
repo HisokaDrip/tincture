@@ -135,15 +135,13 @@ def delta_e(a: RGB, b: RGB) -> float:
 
 
 def _component(token: str, maximum: float) -> float:
-    if token.endswith("%"):
-        number = token[:-1]
-        scale = maximum / 100
-    else:
-        number = token
-        scale = 1.0
+    percentage = token.endswith("%")
+    number = token[:-1] if percentage else token
     if not re.fullmatch(NUMBER, number):
         raise ValueError(f"Invalid color component: {token!r}")
-    value = float(number) * scale
+    value = float(number)
+    if percentage:
+        value = value / 100 * maximum
     if not math.isfinite(value):
         raise ValueError("Color components must be finite")
     return value
