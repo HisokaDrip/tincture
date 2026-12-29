@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tincture — color palette workbench</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="tincture home">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+      tincture
+    </a>
+    <nav aria-label="Sections">
+      <a href="#palette-section">Palette</a>
+      <a href="#contrast-section">Contrast</a>
+      <a href="#vision-section">Color vision</a>
+      <a href="#export-section">Export</a>
+    </nav>
+    <span class="offline"><span aria-hidden="true"></span> Runs locally</span>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Palette settings">
+      <form id="settings" autocomplete="off">
+        <div class="side-heading">
+          <h2>Starting color</h2>
+          <button type="button" class="text-button" id="random">Randomize</button>
+        </div>
+        <div class="seed-control">
+          <label class="sr-only" for="seed-picker">Pick a seed color</label>
+          <input type="color" id="seed-picker" value="#386b8e">
+          <div class="seed-text">
+            <label class="sr-only" for="seed">Seed color</label>
+            <input type="text" id="seed" value="#386b8e" spellcheck="false" aria-describedby="seed-help">
+          </div>
+        </div>
+        <p class="hint" id="seed-help">Hex, rgb(), hsl(), or oklch()</p>
+
+        <div class="presets" id="presets" aria-label="Preset colors"></div>
+
+        <div class="side-divider"></div>
+        <h2>Tone controls</h2>
+
+        <div class="field">
+          <div class="range-label">
+            <label for="chroma">Chroma</label>
+            <output id="chroma-out" for="chroma">100%</output>
+          </div>
+          <input type="range" id="chroma" min="0" max="2" step="0.05" value="1">
+          <div class="range-ends"><span>Muted</span><span>Vivid</span></div>
+        </div>
+
+        <div class="field">
+          <div class="range-label">
+            <label for="hue-shift">Hue variation</label>
+            <output id="hue-out" for="hue-shift">0°</output>
+          </div>
+          <input type="range" id="hue-shift" min="-60" max="60" step="1" value="0">
+          <p class="hint">Shifts light and dark tones in opposite directions.</p>
+        </div>
+
+        <label class="check"><input type="checkbox" id="preserve" checked> Keep exact seed color</label>
+        <label class="check"><input type="checkbox" id="endpoints" checked> Include black and white</label>
+        <label class="check"><input type="checkbox" id="neutrals"> Add tinted neutrals</label>
+
+        <div class="side-divider"></div>
+        <h2>Viewing mode</h2>
+        <div class="field">
+          <label for="vision">Color vision</label>
+          <select id="vision">
+            <option value="normal">Typical vision</option>
+            <option value="protan">Protanopia / protanomaly</option>
+            <option value="deutan">Deuteranopia / deuteranomaly</option>
+            <option value="tritan">Tritanopia / tritanomaly</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="range-label">
+            <label for="severity">Severity</label>
+            <output id="severity-out" for="severity">100%</output>
+          </div>
+          <input type="range" id="severity" min="0" max="1" step="0.05" value="1">
+        </div>
+
+        <div class="side-divider"></div>
+        <div class="field">
+          <label for="name">Palette name</label>
+          <input type="text" id="name" value="brand" maxlength="32" spellcheck="false">
+        </div>
+        <button type="button" class="button wide" id="reset">Reset all settings</button>
+      </form>
+    </aside>
+
+    <main id="main">
+      <div class="intro">
+        <div>
+          <h1>Color palette workbench</h1>
+          <p>Build a tonal palette, test every pairing, and export the colors you keep.</p>
+        </div>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+
+      <section id="palette-section" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Tonal palette</h2>
+            <p id="palette-description">Generated in OKLCH. Select a swatch to use it as the foreground.</p>
+          </div>
+          <button type="button" class="button small" id="clear-edits" hidden>Undo color edits</button>
+        </div>
+        <div id="swatches" class="swatches"></div>
+        <div class="palette-footer">
+          <span id="seed-details"></span>
+          <span id="edit-note"></span>
+        </div>
+      </section>
+
+      <section class="pair-grid" id="pair-section" aria-labelledby="pair-title">
+        <div class="panel inspector">
+          <div class="section-head compact">
+            <h2 id="pair-title">Selected pair</h2>
+            <button type="button" class="button small" id="swap">Swap colors</button>
+          </div>
+          <div class="preview" id="preview">
+            <div class="preview-large">Readable text starts here.</div>
+            <div class="preview-small">A smaller line of text shows how the same pair works for labels, captions, and body copy.</div>
+            <div class="preview-button" id="preview-button">Example button</div>
+          </div>
+          <div class="pair-inputs">
+            <div class="field">
+              <label for="fg">Foreground</label>
+              <div class="color-input">
+                <input type="color" id="fg-picker" aria-label="Pick foreground color">
+                <input type="text" id="fg" spellcheck="false">
+              </div>
+              <span class="pair-key" id="fg-key"></span>
+            </div>
+            <div class="field">
+              <label for="bg">Background</label>
+              <div class="color-input">
+                <input type="color" id="bg-picker" aria-label="Pick background color">
+                <input type="text" id="bg" spellcheck="false">
+              </div>
+              <span class="pair-key" id="bg-key"></span>
+            </div>
+          </div>
+          <p id="pair-error" class="error" role="alert" hidden></p>
+          <div class="metrics">
+            <div><span class="metric-label">WCAG 2.x</span><strong id="wcag-value">—</strong></div>
+            <div><span class="metric-label">APCA</span><strong id="apca-value">—</strong></div>
+          </div>
+          <div class="badges" id="badges"></div>
+          <p class="hint" id="pair-note"></p>
+        </div>
+
+        <div class="panel fixes">
+          <div class="section-head compact">
+            <h2>Contrast adjustments</h2>
+          </div>
+          <p class="section-copy">Change only the foreground's OKLCH lightness. Hue stays the same; chroma is reduced only when needed to fit sRGB.</p>
+          <div id="suggestions"></div>
+          <div class="fix-extra">
+            
+            <button type="button" class="link-button" id="background-help">Try changing the background</button>
+          </div>
+          <div id="background-suggestions" hidden></div>
+        </div>
+      </section>
+
+      <section id="contrast-section" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Contrast matrix</h2>
+            <p id="matrix-description">Rows are foregrounds. Columns are backgrounds. Select a cell to inspect the pair.</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Contrast metric">
+            <button type="button" data-metric="both" aria-pressed="true">Both</button>
+            <button type="button" data-metric="wcag" aria-pressed="false">WCAG</button>
+            <button type="button" data-metric="apca" aria-pressed="false">APCA</button>
+          </div>
+        </div>
+        <div class="matrix-meta">
+          <div class="filter-group">
+            <label for="filter">Highlight</label>
+            <select id="filter">
+              <option value="aa-large">3:1 — large text and UI</option>
+              <option value="aa" selected>4.5:1 — AA normal text</option>
+              <option value="aaa">7:1 — AAA normal text</option>
+            </select>
+          </div>
+          <span id="matrix-summary"></span>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable contrast matrix">
+          <table class="matrix" id="matrix"></table>
+        </div>
+        <div class="legend">
+          <span><i class="legend-pass"></i> Meets selected WCAG level</span>
+          <span><i class="legend-fail"></i> Below selected level</span>
+          <span>APCA Lc: positive for dark text, negative for light text.</span>
+        </div>
+      </section>
+
+      <section id="vision-section" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Color vision simulation</h2>
+            <p id="vision-description">Machado 2009 model at 100% severity.</p>
+          </div>
+        </div>
+        <div id="simulations" class="simulations"></div>
+        <p class="hint collision-note" id="collisions"></p>
+      </section>
+
+      <section id="export-section" class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Export</h2>
+            <p>Exports always contain the original palette, including manual edits.</p>
+          </div>
+          <div class="export-actions">
+            <button type="button" class="button" id="copy">Copy</button>
+            <button type="button" class="button primary" id="download">Download</button>
+          </div>
+        </div>
+        <div class="tabs" role="group" aria-label="Export format">
+          <button type="button" data-format="css" aria-pressed="true">CSS variables</button>
+          <button type="button" data-format="json" aria-pressed="false">JSON design tokens</button>
+          <button type="button" data-format="tailwind" aria-pressed="false">Tailwind v3</button>
+          <button type="button" data-format="tailwind4" aria-pressed="false">Tailwind v4</button>
+        </div>
+        <pre id="export-code" tabindex="0" aria-label="Exported palette"><code></code></pre>
+      </section>
+
+      <footer>
+        <span>tincture · WCAG 2.x, APCA 0.98G-4g, Machado 2009</span>
+        <span>All calculations stay on this computer.</span>
+      </footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="error">Enable JavaScript to use the workbench, or run the tincture command-line tool.</p></noscript>
+</body>
+</html>
